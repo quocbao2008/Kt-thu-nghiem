@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PHÒNG KINH TẾ - ĐIỀU HÀNH & ĐÁNH GIÁ KPI</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            /* Bảng màu phân mảng chuyên môn */
+            --color-finance: #d97706; /* Vàng đồng - Tài chính */
+            --color-land: #b45309;    /* Nâu cam - Đất đai */
+            --color-agri: #059669;    /* Xanh lá - Nông nghiệp */
+            --color-build: #2563eb;   /* Xanh lam - Xây dựng */
+            
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --border: #e2e8f0;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --danger: #dc2626;
+            --purple: #7c3aed;
+            --star: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-body); color: var(--text-main); padding: 20px; font-size: 14px; }
+
+        /* HEADER */
+        .app-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; background: var(--bg-card); padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border-left: 6px solid #0f172a; }
+        .app-header h1 { font-size: 24px; color: #0f172a; display: flex; align-items: center; gap: 12px; text-transform: uppercase; letter-spacing: 0.5px;}
+        .app-header p { color: var(--text-muted); font-size: 13px; margin-top: 4px; margin-left: 36px; }
+        .btn-action { background: #0f172a; color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-action:hover { background: #1e293b; }
+
+        /* KPI WIDGETS */
+        .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 24px; }
+        .kpi-card { background: var(--bg-card); border-radius: 12px; padding: 20px; display: flex; align-items: center; gap: 15px; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.02);}
+        .kpi-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; }
+        .kpi-info h3 { font-size: 24px; margin-bottom: 2px; }
+        .kpi-info p { color: var(--text-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; }
+
+        .section-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; text-transform: uppercase; padding-bottom: 10px; border-bottom: 2px solid var(--border);}
+        .panel { background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border); padding: 20px; margin-bottom: 24px; box-shadow: 0 2px 5px rgba(0,0,0,0.02);}
+
+        /* BẢNG CHUNG */
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th { background: #f8fafc; color: var(--text-muted); padding: 12px; text-align: left; font-size: 12px; text-transform: uppercase; border-bottom: 2px solid var(--border); }
+        .data-table td { padding: 14px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13px;}
+        .data-table tr:hover { background-color: #fefce8; }
+        .leader-badge { display: inline-block; padding: 4px 10px; border-radius: 4px; color: white; font-size: 12px; font-weight: bold; margin-bottom: 4px; }
+        .priority-high { color: var(--danger); font-weight: bold; }
+
+        /* TIẾN ĐỘ THEO TUẦN (GANTT CHART MINI) */
+        .weekly-grid { display: flex; flex-direction: column; gap: 10px; overflow-x: auto; padding-bottom: 10px;}
+        .weekly-row { display: grid; grid-template-columns: 220px repeat(7, 1fr); gap: 8px; align-items: center; }
+        .weekly-header { font-weight: bold; text-align: center; color: var(--text-muted); font-size: 12px; text-transform: uppercase; padding: 10px; background: #f8fafc; border-radius: 6px;}
+        .weekly-person { font-weight: bold; color: var(--text-main); display: flex; align-items: center; gap: 10px; font-size: 13px;}
+        .avatar-small { width: 32px; height: 32px; border-radius: 50%; color: white; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 12px;}
+        .day-cell { height: 40px; background: #f1f5f9; border-radius: 6px; position: relative; transition: 0.2s;}
+        .day-cell:hover { background: #e2e8f0; }
+        .task-bar { position: absolute; top: 50%; transform: translateY(-50%); height: 26px; border-radius: 4px; display: flex; align-items: center; padding: 0 10px; color: white; font-size: 11px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer;}
+        
+        /* WORKSPACE (MASTER-DETAIL) */
+        .workspace { display: flex; gap: 24px; min-height: 600px; }
+        
+        /* Sidebar */
+        .sidebar { width: 320px; display: flex; flex-direction: column; gap: 15px; }
+        .sector-group { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+        .sector-header { padding: 12px 15px; color: white; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 13px; text-transform: uppercase; }
+        .sector-leader { font-size: 11px; font-weight: normal; opacity: 0.9; margin-top: 4px; display: flex; align-items: center; gap: 6px;}
+        .specialist-list { display: flex; flex-direction: column; }
+        .spec-item { padding: 12px 15px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; align-items: center; gap: 12px; transition: 0.2s; background: #fff;}
+        .spec-item:last-child { border-bottom: none; }
+        .spec-item:hover { background: #f8fafc; }
+        .spec-item.active { background: #f1f5f9; border-left: 4px solid var(--color-build); }
+        .spec-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; font-size: 14px;}
+        .spec-info { flex: 1; }
+        .spec-name { font-weight: 700; font-size: 13px; }
+        .spec-pending { font-size: 11px; font-weight: bold; padding: 2px 6px; border-radius: 10px; background: #fee2e2; color: #dc2626;}
+        
+        /* Main Content */
+        .content-area { flex: 1; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; box-shadow: 0 4px 10px rgba(0,0,0,0.03);}
+        .content-header { padding: 24px; border-bottom: 1px solid var(--border); display: flex; gap: 20px; align-items: center; }
+        .chuyen-vien-large-avatar { width: 80px; height: 80px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: bold; color: white;}
+        .cv-stats { display: flex; gap: 20px; margin-top: 15px; }
+        .stat-box { background: #f8fafc; padding: 10px 15px; border-radius: 8px; border: 1px solid var(--border); min-width: 120px;}
+        .stat-box span { display: block; font-size: 12px; color: var(--text-muted); }
+        .stat-box strong { font-size: 18px; color: var(--text-main); }
+        
+        .content-body { padding: 24px; flex: 1; overflow-y: auto; }
+        
+        .status-badge { padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
+        .status-done { background: #dcfce7; color: #166534; }
+        .status-pending { background: #fef3c7; color: #92400e; }
+        .status-xs { background: #cffafe; color: #0891b2; } /* Xuất sắc */
+
+        /* Tiện ích cấp phát màu tự động */
+        .c-finance { background-color: var(--color-finance); }
+        .c-land { background-color: var(--color-land); }
+        .c-agri { background-color: var(--color-agri); }
+        .c-build { background-color: var(--color-build); }
+        .text-finance { color: var(--color-finance); }
+        .text-land { color: var(--color-land); }
+        .text-agri { color: var(--color-agri); }
+        .text-build { color: var(--color-build); }
+        
+        /* Grid cho phần KPI */
+        .kpi-eval-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <div>
+            <h1><i class="fas fa-chart-network"></i> PHÒNG KINH TẾ</h1>
+            <p>Tích hợp: Giao việc Lãnh đạo | Tiến độ tuần | Mảng chuyên môn | Đánh giá KPI</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn-action" style="background: var(--color-agri);"><i class="fas fa-plus"></i> Lãnh đạo giao việc mới</button>
+            <button class="btn-action"><i class="fas fa-sync-alt"></i> Cập nhật dữ liệu Sheet</button>
+        </div>
+    </header>
+
+    <!-- KPI CHUNG TOÀN PHÒNG -->
+    <div class="kpi-row">
+        <div class="kpi-card">
+            <div class="kpi-icon c-finance"><i class="fas fa-layer-group"></i></div>
+            <div class="kpi-info"><h3>4</h3><p>Mảng Chuyên Môn</p></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon c-build"><i class="fas fa-users-tie"></i></div>
+            <div class="kpi-info"><h3>10</h3><p>Chuyên Viên Phụ Trách</p></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon c-agri"><i class="fas fa-check-double"></i></div>
+            <div class="kpi-info"><h3>352</h3><p>Văn bản đã ban hành</p></div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon" style="background: var(--danger);"><i class="fas fa-fire"></i></div>
+            <div class="kpi-info"><h3 id="total-pending">26</h3><p>Nhiệm vụ đang chờ</p></div>
+        </div>
+    </div>
+
+    <!-- PHẦN 1: LÃNH ĐẠO GIAO VIỆC -->
+    <div class="panel" style="border-left: 4px solid var(--color-finance);">
+        <h2 class="section-title text-finance"><i class="fas fa-star"></i> NHIỆM VỤ TRỌNG TÂM LÃNH ĐẠO GIAO (ĐĂNG KÝ)</h2>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 20%;">Phụ trách chỉ đạo</th>
+                    <th style="width: 40%;">Nội dung công việc trọng tâm</th>
+                    <th style="width: 25%;">Chuyên viên / Bộ phận thụ lý</th>
+                    <th style="width: 15%;">Thời hạn</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><span class="leader-badge c-finance">Đ/c Hồ Đắc Thành</span><br><span style="font-size:11px; color:var(--text-muted)">Trưởng phòng (Tài chính)</span></td>
+                    <td><span class="priority-high"><i class="fas fa-exclamation-circle"></i> GẤP</span> Xây dựng dự toán NS xã & Quyết toán thu chi</td>
+                    <td><strong>Thành (Nữ), Đoàn</strong></td>
+                    <td><span style="color: var(--danger); font-weight: bold;">15/05/2026</span></td>
+                </tr>
+                <tr>
+                    <td><span class="leader-badge c-land">Đ/c Phan Đình Tuấn</span><br><span style="font-size:11px; color:var(--text-muted)">Phụ trách Đất đai</span></td>
+                    <td>Triển khai phương án đánh số nhà và QH Đất đa mục đích</td>
+                    <td><strong>Thuận, Minh, Thăng, Phương Nam</strong></td>
+                    <td>30/05/2026</td>
+                </tr>
+                <tr>
+                    <td><span class="leader-badge c-agri">Đ/c Hồ Đắc Phong</span><br><span style="font-size:11px; color:var(--text-muted)">Phụ trách NN - GN</span></td>
+                    <td>Rà soát danh sách hộ trồng sầu riêng & Hỗ trợ hộ nghèo</td>
+                    <td><strong>Phương (Nữ), Sen</strong></td>
+                    <td>20/05/2026</td>
+                </tr>
+                <tr>
+                    <td><span class="leader-badge c-build">Đ/c Lâm Vũ Long</span><br><span style="font-size:11px; color:var(--text-muted)">Phụ trách XD - CN</span></td>
+                    <td>Kiểm tra tiến độ hạ tầng Vành đai 2 & Thiết chế VH</td>
+                    <td><strong>Bảo, Toàn</strong></td>
+                    <td>25/05/2026</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- PHẦN 2: TIẾN ĐỘ THEO TUẦN (GANTT CHART MINI) -->
+    <div class="panel">
+        <h2 class="section-title"><i class="fas fa-calendar-week"></i> TIẾN ĐỘ CÔNG VIỆC THEO TUẦN (GANTT CHART)</h2>
+        <div class="weekly-grid">
+            <div class="weekly-row">
+                <div></div>
+                <div class="weekly-header">Thứ 2</div><div class="weekly-header">Thứ 3</div><div class="weekly-header">Thứ 4</div>
+                <div class="weekly-header">Thứ 5</div><div class="weekly-header">Thứ 6</div><div class="weekly-header" style="color:var(--danger)">Thứ 7</div><div class="weekly-header" style="color:var(--danger)">CN</div>
+            </div>
+            
+            <div class="weekly-row">
+                <div class="weekly-person"><div class="avatar-small c-finance">T</div> THÀNH (NỮ) - ĐOÀN</div>
+                <div style="grid-column: 2 / 5; position: relative;" class="day-cell">
+                    <div class="task-bar" style="background: var(--color-finance); width: 95%; left: 2.5%;"><i class="fas fa-file-invoice-dollar"></i> Lập Dự toán NS & Quyết toán</div>
+                </div>
+                <div class="day-cell"></div><div class="day-cell"></div><div class="day-cell"></div><div class="day-cell"></div>
+            </div>
+
+            <div class="weekly-row">
+                <div class="weekly-person"><div class="avatar-small c-build">B</div> BẢO</div>
+                <div class="day-cell"></div>
+                <div style="grid-column: 3 / 6; position: relative;" class="day-cell">
+                    <div class="task-bar" style="background: var(--color-build); width: 100%; left: 0;"><i class="fas fa-road"></i> Khảo sát tiến độ Vành đai 2</div>
+                </div>
+                <div class="day-cell"></div><div class="day-cell"></div><div class="day-cell"></div>
+            </div>
+
+            <div class="weekly-row">
+                <div class="weekly-person"><div class="avatar-small c-land">Đ</div> TEAM ĐẤT ĐAI</div>
+                <div style="grid-column: 2 / 4; position: relative;" class="day-cell">
+                    <div class="task-bar" style="background: var(--color-land); width: 90%; left: 5%;"><i class="fas fa-map"></i> Cấp trích lục, Đo đạc</div>
+                </div>
+                <div class="day-cell"></div>
+                <div style="grid-column: 5 / 7; position: relative;" class="day-cell">
+                    <div class="task-bar" style="background: var(--color-land); width: 95%; left: 0;"><i class="fas fa-home"></i> PA Đánh số nhà</div>
+                </div>
+                <div class="day-cell"></div><div class="day-cell"></div>
+            </div>
+            
+            <div class="weekly-row">
+                <div class="weekly-person"><div class="avatar-small c-agri">P</div> PHƯƠNG (NỮ) - SEN</div>
+                <div style="grid-column: 2 / 7; position: relative;" class="day-cell" style="background: transparent;">
+                    <div class="task-bar" style="background: var(--color-agri); width: 98%; left: 1%;"><i class="fas fa-leaf"></i> Rà soát Sầu riêng & Hỗ trợ hộ nghèo liên tục</div>
+                </div>
+                <div class="day-cell"></div><div class="day-cell"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHẦN 3: ĐÁNH GIÁ KPI HÀNG TUẦN -->
+    <div class="panel">
+        <h2 class="section-title"><i class="fas fa-trophy text-finance"></i> ĐÁNH GIÁ KPI HÀNG TUẦN (TUẦN HIỆN TẠI)</h2>
+        <div class="kpi-eval-grid">
+            <!-- KPI Lãnh đạo -->
+            <div>
+                <h3 style="font-size: 13px; margin-bottom: 12px; color: var(--secondary); text-transform: uppercase;">Lãnh Đạo Phụ Trách (Theo dõi & Đôn đốc)</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Lãnh đạo</th>
+                            <th>Mảng phụ trách</th>
+                            <th>Điểm KPI</th>
+                            <th>Đánh giá</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Đ/c Hồ Đắc Thành</strong></td><td>Tài chính</td>
+                            <td><strong style="color: var(--success)">98/100</strong></td>
+                            <td><span class="status-badge status-xs">Xuất sắc</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Đ/c Phan Đình Tuấn</strong></td><td>Đất đai</td>
+                            <td><strong style="color: var(--success)">92/100</strong></td>
+                            <td><span class="status-badge status-xs">Xuất sắc</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Đ/c Hồ Đắc Phong</strong></td><td>NN - GN</td>
+                            <td><strong style="color: var(--text-main)">88/100</strong></td>
+                            <td><span class="status-badge status-done">Tốt</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Đ/c Lâm Vũ Long</strong></td><td>XD - CN</td>
+                            <td><strong style="color: var(--success)">95/100</strong></td>
+                            <td><span class="status-badge status-xs">Xuất sắc</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- KPI Chuyên viên -->
+            <div>
+                <h3 style="font-size: 13px; margin-bottom: 12px; color: var(--secondary); text-transform: uppercase;">Top Chuyên Viên (Theo khối lượng & Tiến độ)</h3>
+                <div style="max-height: 220px; overflow-y: auto;">
+                    <table class="data-table" id="specialist-kpi-table">
+                        <thead>
+                            <tr>
+                                <th>Chuyên viên</th>
+                                <th>Tổng HS Thụ lý</th>
+                                <th>Điểm KPI</th>
+                                <th>Đánh giá</th>
+                            </tr>
+                        </thead>
+                        <tbody id="kpi-tbody">
+                            <!-- JS tự động render và sắp xếp -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHẦN 4: WORKSPACE CHI TIẾT CHUYÊN VIÊN THEO MẢNG -->
+    <h2 class="section-title"><i class="fas fa-desktop"></i> MẢNG CHUYÊN MÔN</h2>
+    <div class="workspace">
+        <!-- SIDEBAR GÓC TRÁI -->
+        <div class="sidebar" id="sidebar-container">
+            <!-- Rendered by JS -->
+        </div>
+
+        <!-- MAIN CONTENT GÓC PHẢI -->
+        <div class="content-area">
+            <div class="content-header" id="content-header">
+                <!-- Rendered by JS -->
+            </div>
+            <div class="content-body">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 45%;">Nội dung nhiệm vụ / Hồ sơ thụ lý</th>
+                            <th style="width: 15%;">Độ khó</th>
+                            <th style="width: 20%;">Trạng thái</th>
+                            <th style="width: 20%;">Hạn XL / Cập nhật</th>
+                        </tr>
+                    </thead>
+                    <tbody id="task-tbody">
+                        <!-- Rendered by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CẤU TRÚC DỮ LIỆU ĐÃ BỔ SUNG ĐỘ KHÓ (difficulty) VÀ ĐIỂM KPI (kpi)
+        const departmentData = [
+            {
+                id: 'tai-chinh',
+                name: 'TÀI CHÍNH',
+                colorClass: 'c-finance',
+                textColor: 'text-finance',
+                leader: 'Đ/c Hồ Đắc Thành (Trưởng phòng)',
+                specialists: [
+                    { id: 'thanh_nu', name: 'THÀNH (NỮ)', fields: 'Tài chính ngân sách', docs: 45, pending: 2, kpi: 95, tasks: [
+                        { title: 'Xây dựng dự toán Ngân sách xã 2026', status: 'Đang xử lý', date: '15/05', difficulty: 3 },
+                        { title: 'Quyết toán các dự án hoàn thành', status: 'Đã trình', date: 'Hoàn thành', difficulty: 2 }
+                    ]},
+                    { id: 'doan', name: 'ĐOÀN', fields: 'Kế toán, Hộ kinh doanh', docs: 48, pending: 1, kpi: 90, tasks: [
+                        { title: 'Tờ trình phê duyệt đối tượng trợ cấp 1 lần', status: 'Đã trình', date: '03/02', difficulty: 2 },
+                        { title: 'Quy chế chi tiêu nội bộ', status: 'Đã trình', date: '13/01', difficulty: 2 },
+                        { title: 'Theo dõi đăng ký hộ kinh doanh', status: 'Đang xử lý', date: 'Thường xuyên', difficulty: 1 }
+                    ]}
+                ]
+            },
+            {
+                id: 'dat-dai',
+                name: 'ĐẤT ĐAI',
+                colorClass: 'c-land',
+                textColor: 'text-land',
+                leader: 'Đ/c Phan Đình Tuấn',
+                specialists: [
+                    { id: 'thuan', name: 'THUẬN', fields: 'Quản lý đất đai', docs: 53, pending: 3, kpi: 88, tasks: [
+                        { title: 'Phương án đánh số nhà các thôn', status: 'Đang xử lý', date: '30/05', difficulty: 3 },
+                        { title: 'Chuyển mục đích SDĐ hộ Đoàn Quốc Chính', status: 'Đã trình', date: '04/02', difficulty: 2 }
+                    ]},
+                    { id: 'minh', name: 'MINH', fields: 'Trích lục, Bản đồ', docs: 21, pending: 1, kpi: 82, tasks: [
+                        { title: 'Trích lục bản đồ ĐC dự án Vành đai 2', status: 'Đang xử lý', date: 'Gấp', difficulty: 2 }
+                    ]},
+                    { id: 'thang', name: 'THĂNG', fields: 'Môi trường đất', docs: 67, pending: 5, kpi: 85, tasks: [
+                        { title: 'Kiểm tra hồ sơ giao đất', status: 'Đang xử lý', date: 'Trong tuần', difficulty: 1 }
+                    ]},
+                    { id: 'phuong_nam', name: 'PHƯƠNG (NAM)', fields: 'Quy hoạch đa mục đích', docs: 15, pending: 2, kpi: 78, tasks: [
+                        { title: 'PA sử dụng đất ven Vành đai 2', status: 'Đang xử lý', date: '30/05', difficulty: 3 },
+                        { title: 'Kế hoạch hưởng ứng ngày Nước thế giới', status: 'Đã trình', date: '20/03', difficulty: 2 }
+                    ]}
+                ]
+            },
+            {
+                id: 'nong-nghiep',
+                name: 'NÔNG NGHIỆP - GIẢM NGHÈO',
+                colorClass: 'c-agri',
+                textColor: 'text-agri',
+                leader: 'Đ/c Hồ Đắc Phong',
+                specialists: [
+                    { id: 'phuong_nu', name: 'PHƯƠNG (NỮ)', fields: 'Văn thư, Nông nghiệp', docs: 82, pending: 8, kpi: 84, tasks: [
+                        { title: 'Tổng hợp danh sách hộ trồng sầu riêng', status: 'Đang xử lý', date: '20/05', difficulty: 2 },
+                        { title: 'Trả tiền hỗ trợ Tiêu huỷ DTLCP', status: 'Đang xử lý', date: 'Thường xuyên', difficulty: 1 },
+                        { title: 'Thông báo dự kiến người ứng cử HĐND', status: 'Đã trình', date: '19/01', difficulty: 2 }
+                    ]},
+                    { id: 'sen', name: 'SEN', fields: 'Giảm nghèo', docs: 94, pending: 1, kpi: 96, tasks: [
+                        { title: 'Rà soát danh sách hộ nghèo, cận nghèo', status: 'Đang xử lý', date: '20/05', difficulty: 3 },
+                        { title: 'Cấp phát GCN Hộ nghèo - Cận nghèo', status: 'Đã trình', date: 'Đã cấp', difficulty: 1 }
+                    ]}
+                ]
+            },
+            {
+                id: 'xay-dung',
+                name: 'XÂY DỰNG - CÔNG NGHIỆP',
+                colorClass: 'c-build',
+                textColor: 'text-build',
+                leader: 'Đ/c Lâm Vũ Long',
+                specialists: [
+                    { id: 'bao', name: 'BẢO', fields: 'Xây dựng, Kế hoạch đầu tư', docs: 39, pending: 3, kpi: 94, tasks: [
+                        { title: 'Kiểm tra tiến độ thi công hạ tầng Vành đai 2', status: 'Đang xử lý', date: '25/05', difficulty: 3 },
+                        { title: 'Dự thảo KH phát triển KTXH', status: 'Đang xử lý', date: '15/05', difficulty: 3 },
+                        { title: 'Báo cáo phục vụ HN Ban thường vụ', status: 'Đã trình', date: '27/01', difficulty: 2 }
+                    ]},
+                    { id: 'toan', name: 'TOÀN', fields: 'Công nghiệp, Thương mại', docs: 94, pending: 1, kpi: 97, tasks: [
+                        { title: 'Kiểm tra cơ sở kinh doanh, tiểu thủ CN', status: 'Đang xử lý', date: 'Thường xuyên', difficulty: 2 }
+                    ]}
+                ]
+            }
+        ];
+
+        // KHỞI TẠO GIAO DIỆN
+        window.onload = () => {
+            const sidebar = document.getElementById('sidebar-container');
+            let firstSpecialist = null;
+            let firstSector = null;
+            let allSpecialistsForKPI = [];
+
+            departmentData.forEach((sector, secIndex) => {
+                let specialistsHtml = '';
+                
+                sector.specialists.forEach((spec, specIndex) => {
+                    // Lưu danh sách CV để render bảng KPI
+                    allSpecialistsForKPI.push(spec);
+
+                    // Lưu người đầu tiên để hiển thị mặc định
+                    if(secIndex === 0 && specIndex === 0) {
+                        firstSpecialist = spec;
+                        firstSector = sector;
+                    }
+                    
+                    specialistsHtml += `
+                        <div class="spec-item" id="menu-${spec.id}" onclick="loadSpecialistData('${sector.id}', '${spec.id}')">
+                            <div class="spec-avatar ${sector.colorClass}">${spec.name.charAt(0)}</div>
+                            <div class="spec-info">
+                                <div class="spec-name">${spec.name}</div>
+                                <div style="font-size: 11px; color: var(--text-muted);">${spec.fields}</div>
+                            </div>
+                            ${spec.pending > 0 ? `<div class="spec-pending">${spec.pending} việc</div>` : `<div style="color:var(--success)"><i class="fas fa-check"></i></div>`}
+                        </div>
+                    `;
+                });
+
+                sidebar.innerHTML += `
+                    <div class="sector-group">
+                        <div class="sector-header ${sector.colorClass}">
+                            <div>
+                                ${sector.name}
+                                <div class="sector-leader"><i class="fas fa-user-tie"></i> Phụ trách: ${sector.leader.split('(')[0]}</div>
+                            </div>
+                            <i class="fas fa-chevron-down" style="font-size: 12px; opacity: 0.8"></i>
+                        </div>
+                        <div class="specialist-list">
+                            ${specialistsHtml}
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Render Bảng Xếp hạng KPI Chuyên viên (Sắp xếp điểm giảm dần)
+            allSpecialistsForKPI.sort((a, b) => b.kpi - a.kpi);
+            const kpiTbody = document.getElementById('kpi-tbody');
+            allSpecialistsForKPI.forEach(spec => {
+                let evalText = 'Tốt';
+                let evalClass = 'status-done';
+                if (spec.kpi >= 95) { evalText = 'Xuất sắc'; evalClass = 'status-xs'; }
+                else if (spec.kpi < 85) { evalText = 'Đạt'; evalClass = 'status-pending'; }
+
+                kpiTbody.innerHTML += `
+                    <tr>
+                        <td><strong>${spec.name}</strong></td>
+                        <td>${spec.docs} HS</td>
+                        <td><strong style="color: ${spec.kpi >= 90 ? 'var(--success)' : 'var(--text-main)'}">${spec.kpi}/100</strong></td>
+                        <td><span class="status-badge ${evalClass}">${evalText}</span></td>
+                    </tr>
+                `;
+            });
+
+            // Load dữ liệu người đầu tiên cho Workspace
+            if(firstSpecialist && firstSector) {
+                loadSpecialistData(firstSector.id, firstSpecialist.id);
+            }
+        };
+
+        // HÀM CLICK CHUYỂN DỮ LIỆU CHUYÊN VIÊN
+        function loadSpecialistData(sectorId, specId) {
+            // Xóa active cũ
+            document.querySelectorAll('.spec-item').forEach(el => {
+                el.classList.remove('active');
+                el.style.borderLeftColor = 'transparent';
+            });
+            const activeMenu = document.getElementById('menu-' + specId);
+            activeMenu.classList.add('active');
+            
+            // Tìm dữ liệu tương ứng
+            const sector = departmentData.find(s => s.id === sectorId);
+            const spec = sector.specialists.find(s => s.id === specId);
+            
+            // Đổi màu viền menu bên trái theo mảng
+            activeMenu.style.borderLeftColor = `var(--color-${sectorId.split('-')[0]})`; 
+
+            // Render Header bên phải
+            const completed = spec.docs - spec.pending;
+            const progress = spec.docs > 0 ? Math.round((completed / spec.docs) * 100) : 100;
+
+            document.getElementById('content-header').innerHTML = `
+                <div class="chuyen-vien-large-avatar ${sector.colorClass}">${spec.name.charAt(0)}</div>
+                <div style="flex: 1;">
+                    <h2 style="font-size: 24px; color: var(--text-main);">${spec.name}</h2>
+                    <div style="font-size: 13px; font-weight: 600; margin-top: 4px;" class="${sector.textColor}">
+                        <i class="fas fa-tag"></i> Lĩnh vực: ${spec.fields} | <i class="fas fa-sitemap"></i> ${sector.leader}
+                    </div>
+                    <div class="cv-stats">
+                        <div class="stat-box"><span>Tổng HS thụ lý</span><strong>${spec.docs}</strong></div>
+                        <div class="stat-box"><span>Nhiệm vụ chờ xử lý</span><strong style="color: var(--danger);">${spec.pending}</strong></div>
+                        <div class="stat-box"><span>Điểm KPI đánh giá</span><strong style="color: var(--color-finance);">${spec.kpi} / 100</strong></div>
+                    </div>
+                </div>
+            `;
+
+            // Render Bảng Task bên phải với Sao độ khó
+            const tbody = document.getElementById('task-tbody');
+            if (spec.tasks.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 40px; color: var(--text-muted);"><i class="fas fa-box-open fa-3x" style="opacity: 0.2; margin-bottom: 10px;"></i><br>Không có nhiệm vụ tồn đọng.</td></tr>`;
+            } else {
+                let trs = '';
+                spec.tasks.forEach(t => {
+                    const isDone = t.status === 'Đã trình';
+                    const icon = isDone ? 'check-circle' : 'clock';
+                    const badgeClass = isDone ? 'status-done' : 'status-pending';
+                    
+                    // Render HTML cho Số Sao (Độ khó)
+                    let starsHtml = '';
+                    for(let i = 0; i < (t.difficulty || 1); i++) {
+                        starsHtml += '<i class="fas fa-star" style="color: var(--star); font-size: 11px; margin-right: 2px;"></i>';
+                    }
+                    
+                    trs += `
+                        <tr>
+                            <td>
+                                <strong style="font-size: 14px; color: var(--text-main); display: block; margin-bottom: 5px;">${t.title}</strong>
+                                <span style="font-size: 12px; color: var(--text-muted);"><i class="fas fa-folder"></i> Nguồn: Sổ theo dõi / Lãnh đạo giao</span>
+                            </td>
+                            <td>${starsHtml}</td>
+                            <td><span class="status-badge ${badgeClass}"><i class="fas fa-${icon}"></i> ${t.status}</span></td>
+                            <td style="font-weight: 600;">${t.date}</td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = trs;
+            }
+        }
+    </script>
+</body>
+</html>
